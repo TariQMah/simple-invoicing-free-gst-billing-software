@@ -3495,6 +3495,7 @@ a.invoice-row {
    and so sit tighter to each other than to anything else in the actions strip. */
 .invoice-row__actions-group {
   display: flex;
+   flex-wrap: wrap;
   gap: 4px;
 }
 

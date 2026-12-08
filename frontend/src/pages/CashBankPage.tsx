@@ -27,7 +27,10 @@ function defaultDateRange() {
 
 export default function CashBankPage() {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { companyRole, isAdmin } = useAuth();
+  // Staff in the active company cannot change an existing payment (the API returns 403),
+  // so hide the payment Edit/Delete buttons for them. Admins and managers are unchanged.
+  const canChangePayment = companyRole !== 'staff';
   const { activeFY } = useFY();
   const [period, setPeriod] = useState(() => ({
     fromDate: activeFY?.start_date ?? defaultDateRange().fromDate,
@@ -501,13 +504,14 @@ export default function CashBankPage() {
                       <span className="table-subtext">{entry.particulars}</span>
                       {entry.description ? <span className="table-subtext">{entry.description}</span> : null}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                       <span className="invoice-row__price">
                         {entry.debit > 0
                           ? `Dr ${formatCurrency(entry.debit, activeCurrencyCode)}`
                           : `Cr ${formatCurrency(entry.credit, activeCurrencyCode)}`}
                       </span>
-                      <button
+                      
+                      {canChangePayment && (<button
                         type="button"
                         className="button button--ghost button--small"
                         onClick={() => openEditEntryModal(entry.id)}
@@ -525,6 +529,8 @@ export default function CashBankPage() {
                       >
                         Delete
                       </button>
+                    )}
+                    {!canChangePayment && (<span className="table-subtext">Only an admin or manager can change a payment.</span>)}
                     </div>
                   </div>
                 ))

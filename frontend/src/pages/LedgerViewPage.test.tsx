@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { Ledger, LedgerStatement, LedgerStatementEntry } from '../types/api';
+import type { Ledger, LedgerStatement, LedgerStatementEntry, UserProfile } from '../types/api';
 
 const baseLedger: Ledger = {
   id: 1,
@@ -32,6 +32,9 @@ const sampleEntry: LedgerStatementEntry = {
   debit: 1000,
   credit: 0,
 };
+// Role in the active company used by the AuthContext mock below; tests set it
+// before rendering and reset it afterwards. Defaults to null (profile not loaded).
+let mockCompanyRole: UserProfile['role'] | null = null;
 
 function makeStatement(overrides: Partial<LedgerStatement>): LedgerStatement {
   return {
@@ -68,6 +71,23 @@ async function renderLedgerView(statement: LedgerStatement | null) {
       refreshFYList: vi.fn(),
     }),
   }));
+  vi.doMock('../context/AuthContext', () => ({
+    useAuth: () => ({
+      token: null,
+      userEmail: null,
+      userRole: null,
+      companyRole: mockCompanyRole,
+      isAdmin: mockCompanyRole === 'admin',
+      canManagePlatform: false,
+      profileLoaded: true,
+      isAuthenticated: true,
+      setSession: vi.fn(),
+      login: vi.fn(),
+      logout: vi.fn(),
+}),
+  }));
+  
+      
 
   vi.doMock('react', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react')>();
@@ -160,5 +180,26 @@ describe('LedgerViewPage Period view Preview / PDF button (issue 1466)', () => {
     }));
     expect(html).toContain('INV-2026-042');
     expect(html).not.toContain('#42');
+  });
+});
+
+describe('LedgerViewPage payment Edit/Cancel for staff (issue 1563)', () => {
+  it('hides payment Edit/Cancel for staff and shows the admin-or-manager note', async () => {
+    const paymentEntry: LedgerStatementEntry = {
+      ...sampleEntry,
+      entry_type: 'payment',
+      voucher_type: 'Payment',
+      reference_number: 'PAY-2026-001',
+      particulars: 'Payment PAY-2026-001',
+      debit: 0,
+      credit: 500,
+    };
+    mockCompanyRole = 'staff';
+     const html = await renderLedgerView(makeStatement({ entries: [paymentEntry] }));
+    mockCompanyRole = null;
+    expect(html).toContain('Only an admin or manager can change a payment.');
+    expect(html).not.toContain('aria-label="Edit payment"');
+    expect(html).not.toContain('aria-label="Cancel payment"');
+    expect(html).toContain('aria-label="View receipt PDF"');
   });
 });

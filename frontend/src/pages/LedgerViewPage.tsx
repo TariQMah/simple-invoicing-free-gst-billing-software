@@ -20,7 +20,9 @@ import { remainingAmount, validateAllocations } from '../utils/validateAllocatio
 import { showTdsFields, totalTds, validateTdsAllocations } from '../utils/tds';
 import { domIdPart } from '../utils/domId';
 import TdsAllocationFields from '../components/TdsAllocationFields';
-import { useAuth } from '../context/AuthContext';
+
+import { canChangePayments } from '../utils/authRo
+  le';import { useAuth } from '../context/AuthContext';
 import { useFY } from '../context/FYContext';
 import FYDateWarning from '../components/FYDateWarning';
 import { useEscapeClose } from '../hooks/useEscapeClose';
@@ -114,9 +116,9 @@ export default function LedgerViewPage() {
   const { activeFY } = useFY();
   // Staff in the active company cannot change an existing payment (the API returns 403),
   // so hide the payment Edit/Cancel buttons for them. Admins and managers are unchanged.
-  const { companyRole } = useAuth();
-  const canChangePayment = companyRole !== 'staff';
-
+  const { companyRole, userRole } = useAuth();
+  const role = companyRole ?? userRole;
+  const canChangePayment = canChangePayments(role);
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [statement, setStatement] = useState<LedgerStatement | null>(null);
   const [company, setCompany] = useState<CompanyProfile | null>(null);
@@ -1108,7 +1110,7 @@ export default function LedgerViewPage() {
                           Receipt
                         </button>
                         
-                        {canChangePayment && (<button
+                        {canChangePayment && (<><button
                           type="button"
                           className="button button--ghost button--small"
                           onClick={() => void handleLoadEditPayment(entry.entry_id)}
@@ -1126,8 +1128,8 @@ export default function LedgerViewPage() {
                         >
                           <Trash2 size={14} />
                         </button>
-                    )}
-                      {!canChangePayment && (<span className="table-subtext">Only an admin or manager can change a payment.</span>)}
+                        </>)}
+                      {role === 'staff' && (<span className="table-subtext">Only an admin or manager can change a payment.</span>)}
                       </div>
                     )}
                     </div>

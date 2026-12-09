@@ -3498,6 +3498,7 @@ a.invoice-row {
    flex-wrap: wrap;
   gap: 4px;
 }
+@media (min-width: 721px) { .invoice-row__actions-group:has(> .table-subtext) { flex-direction: column; align-items: flex-end; max-width: 180px; text-align: right; } }
 
 .invoice-row__aside {
   display: grid;

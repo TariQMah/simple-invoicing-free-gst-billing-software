@@ -7,3 +7,10 @@ export function deriveIsAdmin(
 ): boolean {
   return (companyRole ?? userRole) === 'admin';
 }
+
+/** Only admins and managers may change a payment; staff and unknown roles may not. */
+export function canChangePayments(
+  role: UserProfile['role'] | null | undefined,
+): boolean {
+  return role === 'admin' || role === 'manager';
+}

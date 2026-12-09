@@ -21,8 +21,8 @@ import { showTdsFields, totalTds, validateTdsAllocations } from '../utils/tds';
 import { domIdPart } from '../utils/domId';
 import TdsAllocationFields from '../components/TdsAllocationFields';
 
-import { canChangePayments } from '../utils/authRo
-  le';import { useAuth } from '../context/AuthContext';
+import { canChangePayments } from '../utils/authRole';
+import { useAuth } from '../context/AuthContext';
 import { useFY } from '../context/FYContext';
 import FYDateWarning from '../components/FYDateWarning';
 import { useEscapeClose } from '../hooks/useEscapeClose';

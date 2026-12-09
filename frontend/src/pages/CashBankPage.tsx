@@ -10,6 +10,7 @@ import type { CompanyAccount, CompanyProfile, Ledger, Payment, PaymentCreate, Pa
 import formatCurrency, { formatDate, plural } from '../utils/formatting';
 import { toIsoDate } from '../utils/dateRanges';
 import { buildCashBankEditPayload, groupCashBankAccounts, inRegisterPeriod, openingBalanceAt } from '../utils/cashBank';
+import { canChangePayments } from '../utils/authRole';
 import { useAuth } from '../context/AuthContext';
 import { useFY } from '../context/FYContext';
 import { useEscapeClose } from '../hooks/useEscapeClose';
@@ -27,10 +28,11 @@ function defaultDateRange() {
 
 export default function CashBankPage() {
   const navigate = useNavigate();
-  const { companyRole, isAdmin } = useAuth();
+  const { companyRole, isAdmin, userRole } = useAuth();
   // Staff in the active company cannot change an existing payment (the API returns 403),
   // so hide the payment Edit/Delete buttons for them. Admins and managers are unchanged.
-  const canChangePayment = companyRole !== 'staff';
+  const role = companyRole ?? userRole;
+  const canChangePayment = canChangePayments(role);
   const { activeFY } = useFY();
   const [period, setPeriod] = useState(() => ({
     fromDate: activeFY?.start_date ?? defaultDateRange().fromDate,
@@ -510,8 +512,7 @@ export default function CashBankPage() {
                           ? `Dr ${formatCurrency(entry.debit, activeCurrencyCode)}`
                           : `Cr ${formatCurrency(entry.credit, activeCurrencyCode)}`}
                       </span>
-                      
-                      {canChangePayment && (<button
+                                            {canChangePayment && (<><button
                         type="button"
                         className="button button--ghost button--small"
                         onClick={() => openEditEntryModal(entry.id)}
@@ -529,8 +530,8 @@ export default function CashBankPage() {
                       >
                         Delete
                       </button>
-                    )}
-                    {!canChangePayment && (<span className="table-subtext">Only an admin or manager can change a payment.</span>)}
+                      </>)}
+                    {role === 'staff' && (<span className="table-subtext" style={{ maxWidth: '180px' }}>Only an admin or manager can change a payment.</span>)}
                     </div>
                   </div>
                 ))
